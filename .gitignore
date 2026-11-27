@@ -140,4 +140,5 @@ config.user.yml
 img/
 *.jpg
 *.txt
+!/requirements.txt
 tests/

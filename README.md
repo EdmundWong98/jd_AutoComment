@@ -15,97 +15,45 @@
 
 ## 用法
 
-> 请先确保python版本为3.8+，最好是python3.10+。
+需要 Python 3.10 或更新版本。
 
-### 分支说明
-
-main分支为开发版，更新较快，但由于开发者cookie数量远远不足以满足开发需求，测试不够完备，可能存在bug。
-
-stable分支为稳定版，更新较慢，基本可以稳定使用，但功能可能存在欠缺。
-
-more_cookie分支是有需要多账号进行批量评论诞生的分支。
-> 由于作者只有一个 jd 账号，因此该more_cookie分支，需要有多账号的朋友进行测试。
-目前代码逻辑是 先普通评价-》再追评-》再第二个账号继续执行前面的顺序。所以你多账号可能要历史追评结束后才会执行，cookie 可能会失效，如果很多个 jd 账号话。可能实际上效果没那么好。
-
-### 安装依赖库
+### 安装依赖
 
 ```bash
-pip install -r requirements.
-
-请用户自行判断使用哪个分支。
-
-### 快速使用
-
-在终端中执行：
-
-```bash
-git clone https://github.com/Dimlitter/jd_AutoComment.git
-cd jd_AutoComment
-pip install -r requirements.txt
+python3 -m pip install -r requirements.txt
 ```
 
-`https://club.jd.com/myJdcomments/myJdcomment.action`打开该链接，登录账号后获取 xhr 请求下的 `cookie`，`全部`填入配置文件。可以选择填入默认配置文件 `config.yml` ；也可以填入用户配置文件 `config.user.yml` （需要新建后将 `config.yml` 中的内容复制到该文件中），避免后续的更新覆盖 `config.yml` 中的内容。
+### 配置
 
-需要填入如下内容：
+把 `config.yml` 复制为 `config.user.yml`，在 [京东评价中心](https://club.jd.com/myJdcomments/myJdcomment.action) 登录后，从浏览器网络面板复制请求使用的 Cookie，填入 `user.cookie`。
 
-```yml
-user:
-  cookie: '<Cookie>'
-```
-
-例如，若获取得到的ck为 `a=1; b=2; c=3` ，则配置文件中填入：
-
-```yml
+```yaml
 user:
   cookie: 'a=1; b=2; c=3'
+  api_key: ''
+  comment_with_image: true
 ```
 
-最后运行 `auto_comment_plus.py` ：
+- 程序优先读取当前目录的 `config.user.yml`，也支持直接使用 `config.yml`。
+- `api_key` 可填 DeepSeek API Key。留空时使用内置文案。
+- `comment_with_image` 控制普通评价的图片附件，默认开启。设为 `false` 时提交纯文字评价。
+
+### 运行
 
 ```bash
+python3 auto_comment_plus.py --dry-run
 python3 auto_comment_plus.py
+python3 auto_comment_plus.py --review
 ```
 
-**注意:** 请根据设备环境换用不同的解释器路径，如 `python`、`py`。
+| 参数 | 行为 |
+| --- | --- |
+| `--dry-run` | 读取待处理订单并预览文案。跳过京东提交、图片下载和上传。已配置 DeepSeek API Key 时可调用 DeepSeek 生成预览文案。 |
+| `--review` | 在普通评价和服务评价之外处理追评。默认关闭。 |
+| `-lv`、`--log-level` | 设置日志等级，默认 `INFO`。 |
+| `-o`、`--log-file` | 设置日志文件，默认追加到 `log.txt`。使用 `-o ''` 仅在终端查看日志。 |
 
-### 命令行参数
-
-本程序支持命令行参数：
-
-```text
-usage: auto_comment_plus.py [-h] [--dry-run] [--review] [--log-level LOG_LEVEL] [-o LOG_FILE]
-
-optional arguments:
-  -h, --help            show this help message and exit
-  --dry-run             have a full run without comment submission
-  --review              also submit follow-up reviews (追评), disabled by default
-  --log-level LOG_LEVEL
-                        specify logging level (default: info)
-  -o LOG_FILE, --log-file LOG_FILE
-                        specify logging file
-```
-
-**`-h`, `--help`:**
-
-显示帮助文本。
-
-**`--dry-run`:**
-
-完整地运行程序，但不实际提交评论。
-
-**`--review`:**
-
-同时执行批量追评。默认不追评，只做普通评价和服务评价；需要追评时手动加上此参数，例如 `python3 auto_comment_plus.py --review`。
-
-**`--log-level LOG_LEVEL`:**
-
-设置输出日志的等级。默认为 `INFO` 。可选等级为 `DEBUG`、`INFO`、`WARNING`、`ERROR` ，输出内容量依次递减。
-
-**注意:** 若你需要提交 issue 来报告一个 bug ，请将该选项设置为 `DEBUG` 。
-
-**`-o LOG_FILE`:**
-
-设置输出日志文件的路径。若无此选项，则不输出到文件。
+提交超时或响应无法确认时，程序停止本轮并返回退出码 `1`。请先在京东评价中心核对该订单。执行完成后，京东仍显示待处理项目时也返回 `1`。
 
 ## 声明
 

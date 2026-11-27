@@ -1,3 +1,4 @@
 user:
-  cookie: ''''''
+  cookie: ''
   api_key: ''
+  comment_with_image: true

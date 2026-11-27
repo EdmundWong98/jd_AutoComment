@@ -4,24 +4,29 @@ import json
 import re
 
 
-def parse_image_comments(response):
-    """按响应声明的编码解码；拒绝业务错误文本和不符合预期的结构。"""
+def decode_response(response):
     content_type = response.headers.get("Content-Type", "")
     charset = re.search(r"charset\s*=\s*[\"']?([\w.-]+)", content_type, re.I)
     encoding = charset.group(1) if charset else "utf-8-sig"
-    context = "HTTP {}; Content-Type={!r}; bytes={}".format(
+    return response.content.decode(encoding).strip().lstrip("\ufeff").strip()
+
+
+def parse_image_comments(response):
+    """按响应声明的编码解码，验证业务结果和数据结构。"""
+    content_type = response.headers.get("Content-Type", "")
+    context = "HTTP {}, Content-Type={!r}, bytes={}".format(
         response.status_code, content_type, len(response.content)
     )
-    try:
-        text = response.content.decode(encoding).strip().lstrip("\ufeff").strip()
-    except (UnicodeError, LookupError) as exc:
-        raise ValueError("响应解码失败: {}; encoding={!r}".format(context, encoding)) from exc
 
     def invalid(reason):
-        return ValueError("{}; {}; body_prefix={!r}".format(reason, context, text[:200]))
+        return ValueError(f"{reason}（{context}）")
 
     if response.status_code != 200:
         raise invalid("评论接口 HTTP 异常")
+    try:
+        text = decode_response(response)
+    except (UnicodeError, LookupError) as exc:
+        raise invalid("响应解码失败") from exc
     if not text:
         raise invalid("评论接口返回空内容")
     if text == "系统繁忙":
@@ -38,7 +43,7 @@ def parse_image_comments(response):
     try:
         data = json.loads(payload)
     except json.JSONDecodeError as exc:
-        raise invalid("评论接口返回非 JSON 内容: {}".format(exc)) from exc
+        raise invalid("评论接口返回非 JSON 内容") from exc
 
     if not isinstance(data, dict) or not isinstance(data.get("imgComments"), dict):
         raise invalid("评论接口响应缺少 imgComments 对象")

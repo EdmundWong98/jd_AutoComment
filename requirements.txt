@@ -1,0 +1,7 @@
+curl_cffi>=0.13,<0.14
+lxml>=5.4,<7
+openai>=1.82,<2
+Pillow>=12.2,<13
+PyYAML>=6.0,<7
+requests>=2.32,<3
+zhon>=2.1,<3
